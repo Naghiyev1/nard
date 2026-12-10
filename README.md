@@ -2,7 +2,7 @@
 
 Play **Long Nardy** (Azerbaijani *nərd*, also called long backgammon) against the computer, right in your browser.
 
-▶ **Play now:** https://YOUR-USERNAME.github.io/nard/
+▶ **Play now:** https://naghiyev1.github.io/nard/
 
 ## Features
 - Full Long Nardy rules: head rule, no hitting, six-point wall rule, bearing off
