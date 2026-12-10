@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nərd · Long Nardy vs Computer</title>
+<meta name="description" content="Play Long Nardy (Azerbaijani long backgammon, nərd) against the computer. Free, no sign-up.">
+<meta name="theme-color" content="#2a1a11">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='%23f4ecd8' stroke='%238c1c13' stroke-width='10'/></svg>">
+<style>
+:root{--panel:#2a1a11;--ink:#f3e6cf;--muted:#c9b48f;--gold:#d4a24c;--line:#4a3020}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 30% 0%,#3a2416,#140c08 70%) fixed}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font:600 24px Georgia,serif;margin:0;color:var(--gold)}
+header h1 small{color:var(--muted);font:400 14px system-ui;margin-left:6px}
+.sp{flex:1}
+button{font:inherit;color:var(--ink);background:#4a2e1c;border:1px solid #6b4528;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover:not(:disabled){background:#5d3a23}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--gold);color:#2a1a0c;border-color:#e8bf6c;font-weight:600}
+button.primary:hover:not(:disabled){background:#e3b45c}
+button.glow{animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 5px rgba(212,162,76,.35)}}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16px;max-width:1440px;margin:0 auto}
+@media (max-width:920px){main{grid-template-columns:1fr}}
+#board{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#board [data-hit]{cursor:pointer}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 8px;font:600 12px system-ui;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}
+#status{font-size:16px;min-height:44px}
+#reason{color:#f0a37a;font-size:13px;min-height:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.score{display:flex;justify-content:space-between;align-items:center}
+.score b{font:700 30px Georgia,serif;color:var(--gold)}
+.row{display:flex;justify-content:space-between;gap:8px;margin:4px 0}
+.bar{height:8px;background:#1a100a;border-radius:4px;overflow:hidden;margin:2px 0 8px}
+.bar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--gold),#f0d08a);transition:width .4s}
+.muted{color:var(--muted);font-size:13px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+#log{max-height:160px;overflow:auto;font-size:13px;color:var(--muted);margin:6px 0 0;padding-left:22px}
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:#24160e;border-left:1px solid #5a3a24;transform:translateX(105%);transition:transform .25s;z-index:20;overflow:auto;padding:18px 22px}
+#drawer.open{transform:none}
+#drawer h2{font:600 22px Georgia,serif;color:var(--gold);margin:0 0 6px}
+#drawer h4{margin:16px 0 4px;color:var(--gold)}
+#drawer p,#drawer li{font-size:14px}
+.shots{border-collapse:collapse;width:100%;font-size:12px;text-align:center}
+.shots td,.shots th{border:1px solid var(--line);padding:3px 2px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:30}
+.modal.show{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:22px 26px;max-width:440px;width:92%;text-align:center}
+.modal h2{font:600 26px Georgia,serif;color:var(--gold);margin:0 0 8px}
+label.set{display:flex;justify-content:space-between;align-items:center;margin:12px 0;gap:12px;text-align:left}
+select{font:inherit;background:#1a100a;color:var(--ink);border:1px solid #6b4528;border-radius:6px;padding:4px 6px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,160%);background:#3b2516;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;max-width:min(540px,92%);z-index:25;transition:transform .3s;display:flex;gap:12px;align-items:center;font-size:14px}
+#toast.show{transform:translate(-50%,0)}
+#toast button{padding:3px 10px;white-space:nowrap}
+.kbd{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Nərd <small>Long Nardy</small></h1>
+  <span class="sp"></span>
+  <button id="bRules">? Rules</button>
+  <button id="bSettings">⚙ Settings</button>
+  <button id="bNew">New match</button>
+</header>
+
+<main>
+  <div class="card" style="padding:8px"><svg id="board" viewBox="0 0 1000 680" role="img" aria-label="Long Nardy board"></svg></div>
+  <aside>
+    <div class="card">
+      <div class="score"><span>You <span id="youCol" class="muted"></span></span><span><b id="sYou">0</b> : <b id="sCpu">0</b></span><span>Computer</span></div>
+      <div class="muted" style="text-align:center" id="matchTo"></div>
+    </div>
+    <div class="card">
+      <div id="status">Loading…</div>
+      <div id="reason"></div>
+      <div class="btns">
+        <button id="bRoll" class="primary">Roll</button>
+        <button id="bDone" class="primary">Done</button>
+        <button id="bUndo">Undo</button>
+        <button id="bHint">Hint</button>
+      </div>
+      <div class="kbd">Space: roll / done · U: undo · H: hint · R: rules</div>
+    </div>
+    <div class="card">
+      <h3>The numbers</h3>
+      <div class="row"><span>Pip count — you</span><b id="pYou">—</b></div>
+      <div class="row"><span>Pip count — computer</span><b id="pCpu">—</b></div>
+      <div class="row"><span>Race chance (you)</span><b id="race">—</b></div>
+      <div class="bar"><i id="raceBar"></i></div>
+      <div class="row"><span>Dice luck (you / cpu)</span><b id="luck">—</b></div>
+      <div class="row"><span>Your next roll</span><span id="mobYou">—</span></div>
+      <div class="row"><span>Computer's next roll</span><span id="mobCpu">—</span></div>
+      <details><summary>What do these mean?</summary>
+        <p class="muted"><b>Pip count</b>: total points your checkers still have to travel (each needs 25 − its point number; you start at 360). Lower is better.</p>
+        <p class="muted"><b>Race chance</b>: if this were a pure race, how often you'd win. One roll moves 8.17 pips on average with a variance of 18.5; the estimate uses a normal approximation. It ignores blocks, so treat it as a compass, not a verdict.</p>
+        <p class="muted"><b>Dice luck</b>: pips actually rolled minus the 8.17-per-roll average.</p>
+        <p class="muted"><b>Next roll</b>: out of the 36 possible rolls, how many can be played in full, and how many leave that side completely stuck. Good blocks push the opponent's numbers down.</p>
+      </details>
+    </div>
+    <div class="card"><details><summary>Move log</summary><ol id="log"></ol></details></div>
+  </aside>
+</main>
+
+<div id="drawer" aria-hidden="true">
+  <button id="dClose" style="float:right">✕</button>
+  <h2>How to play</h2>
+  <p class="muted">You can start right away: illegal moves are never offered, and tapping something that can't move shows a short reason.</p>
+  <h4>Goal</h4>
+  <p>Bring all 15 checkers anticlockwise around the board into your home (your points 19–24), then bear them off before the computer does.</p>
+  <h4>Start</h4>
+  <p>All 15 checkers start stacked on your <b>head</b> (your point 1). The two heads sit diagonally opposite. Each side rolls one die; the higher roll plays White and moves first.</p>
+  <h4>Moving</h4>
+  <ul>
+    <li>Each die moves one checker that many points, or one checker uses both dice if the stop in between is open.</li>
+    <li>Doubles are played four times.</li>
+    <li>You must use as much of the roll as you can. If only one die can be played, it must be the larger one when possible. If nothing can move, the turn passes.</li>
+  </ul>
+  <h4>No hitting</h4>
+  <p>A point holding any opponent checker, even a single one, is closed to you. Nothing is ever captured.</p>
+  <h4>The head rule</h4>
+  <p>Only one checker may leave the head per turn. Exception: on your very first roll, 6-6, 4-4 or 3-3 lets two leave.</p>
+  <h4>The six-point wall</h4>
+  <p>Six of your points in a row form a wall nobody can cross. You may only build one if at least one opponent checker is already past it.</p>
+  <h4>Bearing off</h4>
+  <p>Once all 15 are home, tap a checker and then your tray. Use the exact number, or a higher number from your furthest-back home checker.</p>
+  <h4>Scoring</h4>
+  <ul>
+    <li><b>Oyn</b> (1 point): you finish first.</li>
+    <li><b>Mars</b> (2 points): you finish before the opponent has borne off a single checker.</li>
+    <li>Optional tournament rule (Settings): if White finishes, Black gets one last roll. If Black also finishes, the game is a draw.</li>
+  </ul>
+  <h4>The math that wins games</h4>
+  <p>There are 36 equally likely rolls. One roll moves 8.17 pips on average (doubles count four times), so every ~8 pips of lead is about one roll ahead.</p>
+  <p>How many of the 36 rolls let a checker travel exactly <i>n</i> points (ignoring blocks):</p>
+  <table class="shots">
+    <tr><th>n</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr>
+    <tr><th>rolls</th><td>11</td><td>12</td><td>14</td><td>15</td><td>15</td><td>17</td><td>6</td><td>6</td><td>5</td><td>3</td><td>2</td><td>3</td></tr>
+  </table>
+  <p>So the six points directly in front of an opponent checker matter most. Holding them hurts far more than holding points 7–12. Three or four points in a row in front of the opponent's head can cost it whole turns. Watch its "next roll" numbers drop.</p>
+  <h4>Controls</h4>
+  <p>Tap a glowing checker, then a green point (or your tray). Space = roll / done, U = undo, H = hint, R = rules.</p>
+</div>
+
+<div class="modal" id="mSettings"><div class="box">
+  <h2>Settings</h2>
+  <label class="set">Computer strength
+    <select id="sLevel"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard (looks ahead)</option></select></label>
+  <label class="set">Match length
+    <select id="sMatch"><option value="1">1 point</option><option value="3">3 points</option><option value="5">5 points</option><option value="7">7 points</option><option value="11">11 points</option></select></label>
+  <label class="set">Tournament draw rule <input type="checkbox" id="sDraw"></label>
+  <label class="set">Coach tips &amp; glowing checkers <input type="checkbox" id="sHints"></label>
+  <label class="set">Point numbers <input type="checkbox" id="sNums"></label>
+  <p class="muted" id="career"></p>
+  <div class="btns" style="justify-content:center"><button id="sResetTips">Show tips again</button><button class="primary" id="sClose">Close</button></div>
+</div></div>
+
+<div class="modal" id="mOver"><div class="box">
+  <h2 id="oTitle"></h2><p id="oSub"></p><p class="muted" id="oMath"></p>
+  <button class="primary" id="oNext">Next game</button>
+</div></div>
+
+<div id="toast"><span id="toastText"></span><button id="toastOk">Got it</button></div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const svg=$('board');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NAMES=['White','Black'],LEVELS={easy:'Easy',medium:'Medium',hard:'Hard'};
+const MU=49/6,VAR=18.47;
+const reduceMotion=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- Fair dice ---------- */
+function die(){const a=new Uint8Array(1);do{crypto.getRandomValues(a);}while(a[0]>=252);return a[0]%6+1;}
+
+/* ---------- Storage ---------- */
+const LS='nard-v1';
+const DEF={settings:{level:'medium',matchTo:5,drawRule:false,hints:true,numbers:true},match:{you:0,cpu:0},career:{w:0,l:0,d:0,mars:0,marsAg:0},tips:{},game:null};
+let store;
+try{const s=JSON.parse(localStorage.getItem(LS)||'{}');store=Object.assign(JSON.parse(JSON.stringify(DEF)),s);store.settings=Object.assign({},DEF.settings,s.settings||{});}
+catch(e){store=JSON.parse(JSON.stringify(DEF));}
+function save(){try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}}
+
+/* ---------- Rules engine ----------
+   Each player's checkers use their own track 0..23 (0 = head, 18..23 = home, 24 = borne off).
+   Absolute board point: White = p, Black = (p+12)%24.                                   */
+const absOf=(pl,p)=>pl===0?p:(p+12)%24;
+const relOf=absOf;
+const clonePos=s=>({pos:[s.pos[0].slice(),s.pos[1].slice()],off:s.off.slice()});
+const keyOf=s=>s.pos[0].join(',')+'|'+s.pos[1].join(',')+'|'+s.off[0]+','+s.off[1];
+function allHome(s,pl){let c=s.off[pl];const a=s.pos[pl];for(let i=18;i<24;i++)c+=a[i];return c===15;}
+function pips(s,pl){let t=0;const a=s.pos[pl];for(let p=0;p<24;p++)t+=a[p]*(24-p);return t;}
+function primeViolation(s,pl){ // 6 in a row with no opponent checker past it
+  const o=1-pl,me=s.pos[pl],op=s.pos[o];
+  if(s.off[o]>0)return false;
+  let far=-1;for(let q=23;q>=0;q--)if(op[q]>0){far=q;break;}
+  let run=0;
+  for(let q=0;q<24;q++){if(me[(q+12)%24]>0){if(++run>=6&&far<q)return true;}else run=0;}
+  return false;
+}
+function tryMove(s,pl,from,d){
+  const me=s.pos[pl];if(!me[from])return null;
+  const t=from+d;
+  if(t<24){
+    if(s.pos[1-pl][(t+12)%24]>0)return null;
+    const n=clonePos(s);n.pos[pl][from]--;n.pos[pl][t]++;
+    return primeViolation(n,pl)?null:n;
+  }
+  if(!allHome(s,pl))return null;
+  if(t>24)for(let q=18;q<from;q++)if(me[q]>0)return null;
+  const n=clonePos(s);n.pos[pl][from]--;n.off[pl]++;return n;
+}
+function singleMoves(s,pl,dice,hu,hl){
+  const out=[],a=s.pos[pl];let last=0;
+  for(const d of dice){if(d===last)continue;last=d;
+    for(let p=0;p<24;p++){if(!a[p]||(p===0&&hu>=hl))continue;
+      const n=tryMove(s,pl,p,d);if(n)out.push({from:p,die:d,to:Math.min(p+d,24),state:n});}}
+  return out;
+}
+function removeDie(dice,d){const r=dice.slice();r.splice(r.indexOf(d),1);return r;}
+function maxDepth(s,pl,dice,hu,hl,memo){
+  if(!dice.length)return 0;
+  const k=keyOf(s)+'#'+dice.join('')+'#'+hu;
+  if(memo.has(k))return memo.get(k);
+  let best=0;
+  for(const m of singleMoves(s,pl,dice,hu,hl)){
+    const v=1+maxDepth(m.state,pl,removeDie(dice,m.die),hu+(m.from===0?1:0),hl,memo);
+    if(v>best){best=v;if(best===dice.length)break;}
+  }
+  memo.set(k,best);return best;
+}
+const headLimitFor=(first,a,b)=>first&&a===b&&(a===3||a===4||a===6)?2:1;
+function turnDice(s,pl,a,b,hl){
+  if(a===b)return[a,a,a,a];
+  let dice=[Math.max(a,b),Math.min(a,b)];
+  if(maxDepth(s,pl,dice,0,hl,new Map())===1)
+    dice=singleMoves(s,pl,[dice[0]],0,hl).length?[dice[0]]:[dice[1]];
+  return dice;
+}
+function legalNow(s,pl,dice,hu,hl){
+  const memo=new Map(),md=maxDepth(s,pl,dice,hu,hl,memo);
+  if(!md)return[];
+  return singleMoves(s,pl,dice,hu,hl).filter(m=>1+maxDepth(m.state,pl,removeDie(dice,m.die),hu+(m.from===0?1:0),hl,memo)===md);
+}
+function allTurns(s,pl,dice,hu,hl){
+  const memo=new Map(),md=maxDepth(s,pl,dice,hu,hl,memo),out=new Map(),seen=new Set();
+  (function rec(st,ds,h,seq){
+    const k=keyOf(st)+'#'+ds.join('')+'#'+h;
+    if(seen.has(k))return;seen.add(k);
+    if(seq.length===md){const kk=keyOf(st);if(!out.has(kk))out.set(kk,{state:st,seq});return;}
+    for(const m of singleMoves(st,pl,ds,h,hl)){
+      const nd=removeDie(ds,m.die),nh=h+(m.from===0?1:0);
+      if(seq.length+1+maxDepth(m.state,pl,nd,nh,hl,memo)<md)continue;
+      rec(m.state,nd,nh,seq.concat([{from:m.from,to:m.to,die:m.die}]));
+    }
+  })(s,dice,hu,[]);
+  return[...out.values()];
+}
+
+/* ---------- Computer player ---------- */
+const ROLLS=[];for(let a=1;a<=6;a++)for(let b=a;b<=6;b++)ROLLS.push([a,b,a===b?1:2]);
+function sideScore(s,pl){
+  const me=s.pos[pl],op=s.pos[1-pl];
+  let sc=-pips(s,pl)+s.off[pl]*2-me[0]*2;
+  let rear=24;for(let q=0;q<24;q++)if(op[q]>0){rear=q;break;}
+  let run=0;
+  for(let q=0;q<24;q++){ // my points seen from the opponent's track
+    if(me[(q+12)%24]>0){run++;if(q>rear){let w=2+1.6*Math.min(run,5);if(q<=12&&op[0]>1)w+=1.5;sc+=w;}}
+    else run=0;
+  }
+  let spots=0;
+  for(let p=1;p<24;p++){const n=me[p];if(n){spots++;if(n>3)sc-=(n-3)*1.5;}}
+  if(rear<24)sc+=spots*0.8;
+  return sc;
+}
+function evaluate(s,pl){if(s.off[pl]===15)return 1e5;if(s.off[1-pl]===15)return-1e5;return sideScore(s,pl)-sideScore(s,1-pl);}
+function chooseTurn(s,pl,dice,hu,hl,level,oppFirst){
+  const c=allTurns(s,pl,dice,hu,hl);
+  if(c.length===1)return c[0];
+  for(const x of c)x.v=evaluate(x.state,pl)+(level==='easy'?(Math.random()*2-1)*18:0);
+  c.sort((a,b)=>b.v-a.v);
+  if(level!=='hard')return c[0];
+  const o=1-pl,K=Math.min(5,c.length);let best=c[0],bv=-Infinity;
+  for(let i=0;i<K;i++){
+    const x=c[i];if(x.state.off[pl]===15)return x;
+    let tot=0;
+    for(const[a,b,w]of ROLLS){ // expectimax over every opponent roll
+      const h2=headLimitFor(oppFirst,a,b);
+      const reps=allTurns(x.state,o,turnDice(x.state,o,a,b,h2),0,h2);
+      let ob=-Infinity;for(const r of reps){const v=evaluate(r.state,o);if(v>ob)ob=v;}
+      tot+=w*-ob;
+    }
+    const v=tot/36+1e-4*x.v;
+    if(v>bv){bv=v;best=x;}
+  }
+  return best;
+}
+
+/* ---------- Math helpers ---------- */
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y;}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+function raceChance(my,op,onRoll){const v=(my+op)*VAR/Math.pow(MU,3);return Phi((op/MU-my/MU+(onRoll?0.5:-0.5))/Math.sqrt(Math.max(v,0.25)));}
+function mobility(s,pl,first){
+  let full=0,stuck=0;
+  for(const[a,b,w]of ROLLS){const hl=headLimitFor(first,a,b),d=a===b?[a,a,a,a]:[b,a];
+    const md=maxDepth(s,pl,d,0,hl,new Map());if(md===d.length)full+=w;if(!md)stuck+=w;}
+  return{full,stuck};
+}
+const fmt=x=>(x>=0?'+':'')+x.toFixed(1);
+
+/* ---------- Game state & flow ---------- */
+let G=null,token=0;
+function fresh(){
+  const g={pos:[Array(24).fill(0),Array(24).fill(0)],off:[0,0],turn:0,human:0,phase:'opening',dice:[],remaining:[],
+    headUsed:0,headLimit:1,firstTurn:[true,true],lastChance:false,sel:null,dests:new Map(),sources:new Set(),legal:[],
+    hint:null,turnStart:null,cur:[],log:[],stats:{rolled:[0,0],turns:[0,0],doubles:[0,0]},mob:null,opening:null,busy:false,anim:false,rolling:false};
+  g.pos[0][0]=15;g.pos[1][0]=15;return g;
+}
+const humanMoving=()=>G.phase==='move'&&G.turn===G.human&&!G.busy;
+const num=(pl,p)=>p>=24?'off':relOf(G.human,absOf(pl,p))+1;
+const diceText=r=>r.length>1&&r.every(v=>v===r[0])?`${r[0]} ×${r.length}`:r.join(' and ');
+const setStatus=t=>{$('status').textContent=t;};
+const setReason=t=>{$('reason').textContent=t;};
+
+function saveGame(){
+  const g=G;
+  store.game={pos:g.pos,off:g.off,turn:g.turn,human:g.human,phase:g.phase,dice:g.dice,remaining:g.remaining,headLimit:g.headLimit,
+    firstTurn:g.firstTurn,lastChance:g.lastChance,stats:g.stats,log:g.log.slice(-60)};
+  save();
+}
+function computeMobility(){G.mob=[mobility(G,0,G.firstTurn[0]),mobility(G,1,G.firstTurn[1])];}
+
+async function newGame(){
+  const id=++token;
+  $('mOver').classList.remove('show');
+  G=fresh();setReason('');render();updatePanel();
+  let h,c;
+  for(;;){
+    h=die();c=die();G.opening={h,c};
+    setStatus(h===c?`Both rolled ${h}. Rolling again…`:`You rolled ${h}, the computer rolled ${c}.`);
+    render();await sleep(h===c?900:1300);if(id!==token)return;
+    if(h!==c)break;
+  }
+  G.human=h>c?0:1;G.opening=null;G.turn=0;G.phase='roll';
+  computeMobility();saveGame();render();updatePanel();
+  if(G.turn===G.human){setStatus('You play White and move first. Roll the dice!');
+    tip('welcome','Tap a glowing checker, then a green point. Both sides race anticlockwise and nobody is ever hit. Full rules are under “? Rules”.');}
+  else{setStatus('The computer plays White and moves first.');aiTurn(id);}
+}
+function newMatch(){
+  if(G&&G.phase!=='over'&&(store.match.you||store.match.cpu||G.log.length)&&!confirm('Start a new match? The current score resets.'))return;
+  store.match={you:0,cpu:0};store.game=null;save();newGame();
+}
+function resume(){
+  const s=store.game;if(!s||!s.pos)return false;
+  G=fresh();
+  Object.assign(G,{pos:s.pos,off:s.off,turn:s.turn,human:s.human,headLimit:s.headLimit||1,firstTurn:s.firstTurn,lastChance:!!s.lastChance,stats:s.stats,log:s.log||[]});
+  computeMobility();
+  if(s.phase==='move'&&s.turn===s.human&&s.remaining&&s.remaining.length){
+    G.dice=s.dice;G.remaining=s.remaining;G.phase='move';
+    G.turnStart={pos:[G.pos[0].slice(),G.pos[1].slice()],off:G.off.slice(),remaining:G.remaining.slice()};
+    afterHumanMove();
+  }else{
+    G.phase='roll';render();updatePanel();
+    if(G.turn===G.human)setStatus('Welcome back. Your turn: roll the dice.');else aiTurn(token);
+  }
+  return true;
+}
+function doRoll(pl){
+  const a=die(),b=die();
+  G.dice=[a,b];G.headLimit=headLimitFor(G.firstTurn[pl],a,b);
+  G.remaining=turnDice(G,pl,a,b,G.headLimit);G.headUsed=0;G.cur=[];G.hint=null;
+  G.stats.rolled[pl]+=a===b?4*a:a+b;G.stats.turns[pl]++;if(a===b)G.stats.doubles[pl]++;
+  G.turnStart={pos:[G.pos[0].slice(),G.pos[1].slice()],off:G.off.slice(),remaining:G.remaining.slice()};
+}
+async function rollAnim(){
+  if(reduceMotion)return;
+  G.rolling=true;for(let i=0;i<7;i++){G.dice=[die(),die()];render();await sleep(55);}G.rolling=false;
+}
+async function humanRoll(){
+  if(!(G.phase==='roll'&&G.turn===G.human))return;
+  const id=token;G.phase='rolling';updatePanel();
+  await rollAnim();if(id!==token)return;
+  doRoll(G.human);G.phase='move';setReason('');
+  if(G.dice[0]===G.dice[1])tip('doubles','Doubles! You play that number four times.');
+  if(G.headLimit===2)tip('first2','Special first roll: two checkers may leave the head this turn.');
+  if(!legalNow(G,G.human,G.remaining,0,G.headLimit).length){
+    G.phase='pass';setStatus(`You rolled ${G.dice.join('–')}: no legal move. Your turn passes.`);
+    tip('pass','When no legal move exists, the turn passes automatically.');
+    render();updatePanel();await sleep(1500);if(id!==token)return;endTurn();return;
+  }
+  saveGame();afterHumanMove();
+}
+function refreshLegal(){
+  G.legal=legalNow(G,G.human,G.remaining,G.headUsed,G.headLimit);
+  G.sources=new Set(G.legal.map(m=>m.from));G.sel=null;G.dests=new Map();
+}
+function afterHumanMove(){
+  refreshLegal();
+  if(G.off[G.human]===15){endTurn();return;}
+  if(!G.legal.length){G.phase='confirm';setStatus(G.remaining.length?'No further moves are possible. Press Done.':'All dice played. Press Done, or Undo to rethink.');}
+  else{G.phase='move';setStatus(`Your move: play ${diceText(G.remaining)}.`);
+    if(allHome(G,G.human))tip('bearoff','All 15 are home! Tap a checker, then your glowing tray to bear off.');}
+  render();updatePanel();
+}
+function destsFrom(src){
+  const pl=G.human,res=new Map();
+  (function rec(st,ds,hu,cur,path){
+    for(const m of legalNow(st,pl,ds,hu,G.headLimit)){
+      if(m.from!==cur)continue;
+      const np=path.concat([{from:m.from,die:m.die,to:m.to}]);
+      if(!res.has(m.to)||res.get(m.to).length>np.length)res.set(m.to,np);
+      if(m.to<24&&ds.length>1)rec(m.state,removeDie(ds,m.die),hu+(m.from===0?1:0),m.to,np);
+    }
+  })(G,G.remaining,G.headUsed,src,[]);
+  return res;
+}
+async function applyMove(pl,from,d){
+  const g=G,n=tryMove(g,pl,from,d);if(!n)return false;
+  const to=Math.min(from+d,24);
+  if(!reduceMotion)await fly(pl,from,to,n);
+  if(g!==G)return false;
+  g.pos=n.pos;g.off=n.off;g.remaining=removeDie(g.remaining,d);
+  if(from===0)g.headUsed++;
+  g.cur.push({from,to,d});render();return true;
+}
+async function doHumanPath(path){
+  const g=G;G.sel=null;G.dests=new Map();G.hint=null;G.busy=true;setReason('');
+  for(const m of path){if(!(await applyMove(G.human,m.from,m.die))||g!==G)return;}
+  G.busy=false;afterHumanMove();
+}
+function undo(){
+  if(!(G.turn===G.human&&(G.phase==='move'||G.phase==='confirm')&&G.cur.length&&!G.busy))return;
+  const t=G.turnStart;G.pos=[t.pos[0].slice(),t.pos[1].slice()];G.off=t.off.slice();G.remaining=t.remaining.slice();
+  G.headUsed=0;G.cur=[];G.hint=null;setReason('');afterHumanMove();
+}
+function endTurnHuman(){if(G.phase==='confirm'&&G.turn===G.human)endTurn();}
+function turnText(pl){
+  const who=pl===G.human?'You':'CPU';
+  if(!G.dice.length)return`${who}: —`;
+  return`${who} ${G.dice[0]}-${G.dice[1]}: ${G.cur.map(m=>`${num(pl,m.from)}→${num(pl,m.to)}`).join(', ')||'no move'}`;
+}
+function endTurn(){
+  const pl=G.turn;
+  G.log.push(turnText(pl));G.firstTurn[pl]=false;
+  G.sel=null;G.dests=new Map();G.sources=new Set();G.legal=[];G.hint=null;G.busy=false;
+  if(G.lastChance){finishGame(G.off[1]===15?null:0);return;}
+  if(G.off[pl]===15){
+    if(store.settings.drawRule&&pl===0&&G.off[1]>=11&&allHome(G,1))G.lastChance=true;
+    else{finishGame(pl);return;}
+  }
+  G.turn=1-pl;G.dice=[];G.remaining=[];G.cur=[];G.phase='roll';
+  computeMobility();saveGame();render();updatePanel();
+  if(G.turn===G.human)setStatus(G.lastChance?'Last chance! Bear off everything this roll to draw.':'Your turn: roll the dice.');
+  else aiTurn(token);
+}
+async function aiTurn(id){
+  const pl=G.turn;if(pl===G.human||G.phase!=='roll')return;
+  G.phase='ai';setStatus('Computer is rolling…');updatePanel();
+  await sleep(450);if(id!==token)return;
+  await rollAnim();if(id!==token)return;
+  doRoll(pl);render();updatePanel();
+  if(!legalNow(G,pl,G.remaining,0,G.headLimit).length){
+    setStatus(`Computer rolled ${G.dice.join('–')}: no legal move, turn passes.`);
+    await sleep(1400);if(id!==token)return;endTurn();return;
+  }
+  setStatus(`Computer rolled ${G.dice.join('–')}… thinking`);
+  await sleep(60);if(id!==token)return;
+  const t0=performance.now();
+  const choice=chooseTurn(G,pl,G.remaining,0,G.headLimit,store.settings.level,G.firstTurn[1-pl]);
+  await sleep(Math.max(0,450-(performance.now()-t0)));if(id!==token)return;
+  for(const m of choice.seq){if(!(await applyMove(pl,m.from,m.die)))return;await sleep(130);if(id!==token)return;}
+  await sleep(250);if(id!==token)return;
+  endTurn();
+}
+function finishGame(w){
+  G.phase='over';G.turn=-1;
+  const h=G.human;let pts=0,kind='Draw';
+  if(w===null)store.career.d++;
+  else{pts=G.off[1-w]===0?2:1;kind=pts===2?'Mars':'Oyn';
+    if(w===h){store.match.you+=pts;store.career.w++;if(pts===2)store.career.mars++;}
+    else{store.match.cpu+=pts;store.career.l++;if(pts===2)store.career.marsAg++;}}
+  store.game=null;
+  const mt=store.settings.matchTo,done=store.match.you>=mt||store.match.cpu>=mt,S=G.stats,lk=p=>S.rolled[p]-S.turns[p]*MU;
+  $('oTitle').textContent=w===null?'Draw':w===h?'You win!':'Computer wins';
+  $('oSub').textContent=w===null?'Both sides bore off everything: tournament draw.':`${kind}: ${pts} point${pts>1?'s':''}.${pts===2?' The loser bore off nothing.':''}`;
+  $('oMath').textContent=`Dice luck this game: you ${fmt(lk(h))} pips, computer ${fmt(lk(1-h))} pips versus the 8.17-per-roll average. Doubles: you ${S.doubles[h]}, computer ${S.doubles[1-h]}.`;
+  if(done){$('oTitle').textContent=store.match.you>=mt?'You win the match!':'The computer wins the match';
+    $('oNext').textContent='New match';$('oNext').onclick=()=>{store.match={you:0,cpu:0};save();newGame();};}
+  else{$('oNext').textContent='Next game';$('oNext').onclick=()=>newGame();}
+  save();render();updatePanel();setStatus('Game over.');
+  setTimeout(()=>$('mOver').classList.add('show'),500);
+}
+
+/* ---------- Explanations & tips ---------- */
+function explain(p){
+  const pl=G.human,ds=[...new Set(G.remaining)];
+  if(!ds.length)return'No dice left. Press Done.';
+  if(p===0&&G.headUsed>=G.headLimit){
+    tip('head','Only one checker may leave the head per turn, except 6-6, 4-4 or 3-3 on your very first roll.');
+    return'Only one checker may leave the head each turn.';
+  }
+  return ds.map(d=>{
+    const t=p+d;
+    if(t<24){
+      if(G.pos[1-pl][(t+12)%24]>0)return`${d}: that point is held by the opponent`;
+      const n=clonePos(G);n.pos[pl][p]--;n.pos[pl][t]++;
+      if(primeViolation(n,pl)){tip('prime','You may build six points in a row only if at least one opponent checker is already past them.');return`${d}: would build a 6-point wall with every opponent checker behind it`;}
+    }else if(!allHome(G,pl))return`${d}: you can bear off only once all 15 checkers are home`;
+    else if(t>24)return`${d}: bear off from your furthest-back checker first`;
+    return`${d}: you must use as much of the roll as possible, and this blocks the rest`;
+  }).join(' · ');
+}
+let toastTimer;
+function tip(id,text){if(!store.settings.hints||store.tips[id])return;store.tips[id]=1;save();showToast(text);}
+function showToast(text){$('toastText').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),8000);}
+function hint(){
+  if(!humanMoving())return;
+  setReason('Thinking…');
+  setTimeout(()=>{
+    const c=chooseTurn(G,G.human,G.remaining,G.headUsed,G.headLimit,'hard',G.firstTurn[1-G.human]);
+    G.hint=c.seq;setReason(c.seq.length?'Suggestion: '+c.seq.map(m=>`${num(G.human,m.from)}→${num(G.human,m.to)}`).join(', '):'');render();
+  },30);
+}
+
+/* ---------- Board drawing ---------- */
+const colX=c=>(c<6?88+c*65:522+(c-6)*65)+32.5;
+const geo=a=>a<=11?{x:colX(11-a),top:true}:{x:colX(a-12),top:false};
+const stackY=(top,i,n)=>{const sp=n<=5?50:196/(n-1);return top?57+i*sp:623-i*sp;};
+const trayXY=(pl,i)=>pl===1?{x:36,y:40.5+i*16}:{x:964,y:639.5-i*16};
+function slotXY(pl,p,i,n){if(p>=24)return trayXY(pl,i);const g=geo(absOf(pl,p));return{x:g.x,y:stackY(g.top,i,n)};}
+function checker(pl,x,y,k=1){const r=27*k;
+  return`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${pl?'gb':'gw'})" stroke="${pl?'#000':'#8f7d5c'}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r*.63}" fill="none" stroke="${pl?'#57514b':'#c4ae83'}" stroke-width="1.5"/>`;}
+const PIPS={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+function dieSVG(cx,cy,sz,v,faded){
+  const o=sz*.27;let s=`<g opacity="${faded?.3:1}"><rect x="${cx-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" rx="${sz*.18}" fill="#fbf4e4" stroke="#6b4528" stroke-width="2"/>`;
+  for(const[a,b]of PIPS[v])s+=`<circle cx="${cx+a*o}" cy="${cy+b*o}" r="${sz*.09}" fill="#8c1c13"/>`;
+  return s+'</g>';
+}
+const txt=(x,y,t,sz=15,fill='#3b2214',w=600)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${w}" fill="${fill}" font-family="system-ui,sans-serif">${t}</text>`;
+function buta(x,y,flip){return`<g transform="translate(${x},${y})${flip?' scale(1,-1)':''}" fill="none" stroke="#d4a24c" stroke-width="2" opacity=".85"><path d="M0,-40 C17,-26 19,2 8,20 C2,29 -12,29 -14,15 C-16,3 -6,-5 2,-1 C8,3 6,11 0,11"/><circle cx="-1" cy="15" r="3" fill="#d4a24c"/><path d="M-10,-54 L0,-64 L10,-54 L0,-44Z"/></g>`;}
+const DEFS=`<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b3b1f"/><stop offset=".5" stop-color="#7d4826"/><stop offset="1" stop-color="#5a2f17"/></linearGradient>
+<linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efdcb2"/><stop offset=".5" stop-color="#e2c994"/><stop offset="1" stop-color="#efdcb2"/></linearGradient>
+<radialGradient id="gw" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d8c8a6"/></radialGradient>
+<radialGradient id="gb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5a5550"/><stop offset="1" stop-color="#151311"/></radialGradient>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#ffd86b"/></marker>
+</defs>`;
+
+function render(st){
+  st=st||G;const g=G,h=g.human,S=[DEFS];
+  const act=!g.anim&&humanMoving(),hl=act&&store.settings.hints;
+  S.push('<rect x="70" y="8" width="860" height="664" rx="16" fill="url(#wood)" stroke="#24130a" stroke-width="3"/>');
+  S.push('<rect x="88" y="30" width="390" height="620" fill="url(#field)"/><rect x="522" y="30" width="390" height="620" fill="url(#field)"/>');
+  S.push('<rect x="478" y="30" width="44" height="620" fill="#3b2214"/>'+buta(500,160)+buta(500,520,true)+
+    '<path d="M500,322 L505,335 L518,340 L505,345 L500,358 L495,345 L482,340 L495,335Z" fill="#d4a24c" opacity=".85"/>');
+  for(let a=0;a<24;a++){
+    const{x,top}=geo(a),c=top?11-a:a-12,red=top?c%2===0:c%2===1,yb=top?30:650,yt=top?280:400;
+    S.push(`<polygon points="${x-31},${yb} ${x+31},${yb} ${x},${yt}" fill="${red?'#8c1c13':'#1f4f4d'}"/>`);
+  }
+  S.push('<rect x="88" y="30" width="824" height="620" fill="none" stroke="#d4a24c" stroke-opacity=".5" stroke-width="2"/>');
+  if(act&&g.sel!=null)for(const[p]of g.dests){
+    if(p>=24)continue;
+    const{x,top}=geo(absOf(h,p)),yb=top?30:650,yt=top?280:400,n=st.pos[h][p];
+    S.push(`<polygon points="${x-31},${yb} ${x+31},${yb} ${x},${yt}" fill="#7fc27a" opacity=".55"/>`);
+    S.push(`<circle cx="${x}" cy="${stackY(top,n,n+1)}" r="23" fill="none" stroke="#2f6b2b" stroke-width="3" stroke-dasharray="6 5"/>`);
+  }
+  if(store.settings.numbers)for(let a=0;a<24;a++){const{x,top}=geo(a);S.push(txt(x,top?24:665,relOf(h,a)+1,12,'#f3e6cf',500));}
+  for(const pl of[0,1]){const arr=st.pos[pl];
+    for(let p=0;p<24;p++){const n=arr[p];if(!n)continue;const{x,top}=geo(absOf(pl,p));
+      for(let i=0;i<n;i++){const y=stackY(top,i,n);S.push(checker(pl,x,y));
+        if(i===n-1){
+          if(n>5)S.push(txt(x,y+6,n,18,pl?'#f3e6cf':'#3b2214',700));
+          if(pl===h&&act&&g.sel===p)S.push(`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="#ffd86b" stroke-width="4"/>`);
+          else if(pl===h&&hl&&g.sources.has(p))S.push(`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="#ffd86b" stroke-width="2.5" stroke-dasharray="7 5"/>`);
+        }}}}
+  S.push('<rect x="10" y="30" width="52" height="250" rx="8" fill="#24130a" stroke="#d4a24c" stroke-opacity=".5"/>');
+  S.push('<rect x="938" y="400" width="52" height="250" rx="8" fill="#24130a" stroke="#d4a24c" stroke-opacity=".5"/>');
+  if(act&&g.sel!=null&&g.dests.has(24))S.push(`<rect x="${h?10:938}" y="${h?30:400}" width="52" height="250" rx="8" fill="#7fc27a" opacity=".5"/>`);
+  for(let i=0;i<st.off[1];i++)S.push(`<rect x="16" y="${34+i*16}" width="40" height="13" rx="4" fill="url(#gb)" stroke="#000"/>`);
+  for(let i=0;i<st.off[0];i++)S.push(`<rect x="944" y="${633-i*16}" width="40" height="13" rx="4" fill="url(#gw)" stroke="#8f7d5c"/>`);
+  S.push(txt(36,300,st.off[1]+'/15',13,'#f3e6cf',500)+txt(964,392,st.off[0]+'/15',13,'#f3e6cf',500));
+  if(g.opening){
+    S.push(dieSVG(283,335,52,g.opening.h,false)+txt(283,384,'You',13)+dieSVG(717,335,52,g.opening.c,false)+txt(717,384,'Computer',13));
+  }else{
+    if(g.phase!=='over'&&g.turn>=0)S.push(checker(g.turn,215,340,.55)+`<text x="236" y="346" font-size="17" font-weight="600" fill="#3b2214" font-family="system-ui,sans-serif">${g.turn===h?'Your turn':'Computer'}${g.lastChance?' · last roll':''}</text>`);
+    if(g.dice.length){
+      const[a,b]=g.dice;
+      if(a===b){const used=g.rolling?0:4-g.remaining.length;for(let i=0;i<4;i++)S.push(dieSVG(642+i*50,340,42,a,i<used));}
+      else S.push(dieSVG(684,340,54,a,!g.rolling&&!g.remaining.includes(a))+dieSVG(750,340,54,b,!g.rolling&&!g.remaining.includes(b)));
+    }else if(g.phase==='roll'&&g.turn===h){
+      S.push('<rect x="657" y="313" width="54" height="54" rx="10" fill="none" stroke="#6b4528" stroke-width="2" stroke-dasharray="5 4"/><rect x="723" y="313" width="54" height="54" rx="10" fill="none" stroke="#6b4528" stroke-width="2" stroke-dasharray="5 4"/>'+txt(717,388,'Tap to roll',13));
+    }
+  }
+  if(g.hint)for(const m of g.hint){
+    const A=geo(absOf(h,m.from)),s={x:A.x,y:A.top?165:515};
+    let e;if(m.to>=24)e=h?{x:36,y:155}:{x:964,y:525};else{const B=geo(absOf(h,m.to));e={x:B.x,y:B.top?165:515};}
+    S.push(`<line x1="${s.x}" y1="${s.y}" x2="${e.x}" y2="${e.y}" stroke="#ffd86b" stroke-width="5" stroke-dasharray="10 6" marker-end="url(#ah)" opacity=".9"/>`);
+  }
+  for(let a=0;a<24;a++){const{x,top}=geo(a);S.push(`<rect data-hit="${a}" x="${x-32.5}" y="${top?30:340}" width="65" height="310" fill="transparent"/>`);}
+  S.push(`<rect data-hit="tray" x="${h?10:938}" y="${h?30:400}" width="52" height="250" fill="transparent"/>`);
+  if(g.phase==='roll'&&g.turn===h)S.push('<rect data-hit="dice" x="637" y="305" width="160" height="70" fill="transparent"/>');
+  svg.innerHTML=S.join('');
+}
+async function fly(pl,from,to,after){
+  const n0=G.pos[pl][from],s=slotXY(pl,from,n0-1,n0);
+  const e=to>=24?trayXY(pl,after.off[pl]-1):slotXY(pl,to,after.pos[pl][to]-1,after.pos[pl][to]);
+  const tmp=clonePos(G);tmp.pos[pl][from]--;G.anim=true;render(tmp);
+  const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.innerHTML=checker(pl,0,0);svg.appendChild(el);
+  const t0=performance.now(),dur=240;
+  await new Promise(res=>{const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/dur)),q=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    el.setAttribute('transform',`translate(${s.x+(e.x-s.x)*q},${s.y+(e.y-s.y)*q-Math.sin(Math.PI*k)*30})`);
+    k<1?requestAnimationFrame(step):res();};requestAnimationFrame(step);});
+  el.remove();G.anim=false;
+}
+
+/* ---------- Side panel ---------- */
+function setBtn(id,on){const b=$(id);b.disabled=!on;b.classList.toggle('glow',on);}
+function updatePanel(){
+  const g=G,h=g.human,c=1-h,s=store.settings,mine=g.turn===h;
+  $('sYou').textContent=store.match.you;$('sCpu').textContent=store.match.cpu;
+  $('matchTo').textContent=`Match to ${s.matchTo} · ${LEVELS[s.level]} computer`;
+  $('youCol').textContent=g.phase==='opening'?'':`(${NAMES[h]})`;
+  setBtn('bRoll',g.phase==='roll'&&mine);
+  setBtn('bDone',g.phase==='confirm'&&mine);
+  $('bUndo').disabled=!(mine&&(g.phase==='move'||g.phase==='confirm')&&g.cur.length>0);
+  $('bHint').disabled=!(mine&&g.phase==='move');
+  $('log').innerHTML=g.log.slice(-40).map(t=>`<li>${t}</li>`).join('');
+  if(g.phase==='opening'){['pYou','pCpu','race','luck','mobYou','mobCpu'].forEach(id=>$(id).textContent='—');$('raceBar').style.width='50%';return;}
+  const py=pips(g,h),pc=pips(g,c),rc=raceChance(py,pc,mine);
+  $('pYou').textContent=py;$('pCpu').textContent=pc;
+  $('race').textContent=Math.round(rc*100)+'%';$('raceBar').style.width=(rc*100).toFixed(1)+'%';
+  const S=g.stats;$('luck').textContent=`${fmt(S.rolled[h]-S.turns[h]*MU)} / ${fmt(S.rolled[c]-S.turns[c]*MU)}`;
+  if(g.mob){const f=m=>`full ${m.full}/36 · stuck ${m.stuck}/36`;$('mobYou').textContent=f(g.mob[h]);$('mobCpu').textContent=f(g.mob[c]);}
+}
+
+/* ---------- Input ---------- */
+function onPoint(a){
+  if(!humanMoving())return;
+  const h=G.human,p=relOf(h,a);setReason('');
+  if(G.sel!=null&&G.dests.has(p)){doHumanPath(G.dests.get(p));return;}
+  if(G.pos[h][p]>0){
+    if(G.sel===p){G.sel=null;G.dests=new Map();}
+    else if(G.sources.has(p)){G.sel=p;G.dests=destsFrom(p);}
+    else{G.sel=null;G.dests=new Map();setReason(explain(p));}
+    render();return;
+  }
+  if(G.pos[1-h][relOf(1-h,a)]>0){setReason('Closed: the opponent holds that point. There is no hitting in Long Nardy.');
+    tip('blocked','You can never land on a point the opponent occupies, even one holding a single checker.');return;}
+  setReason(G.sel==null?'Tap one of your glowing checkers first.':'That point can’t be reached with the dice left.');
+}
+function onTray(){
+  if(!humanMoving())return;
+  if(G.sel!=null&&G.dests.has(24)){doHumanPath(G.dests.get(24));return;}
+  setReason(allHome(G,G.human)?'Tap a checker first, then the tray.':'Bearing off starts once all 15 checkers are in your home (points 19–24).');
+}
+svg.addEventListener('click',e=>{
+  const t=e.target.closest('[data-hit]');if(!t)return;
+  const v=t.dataset.hit;
+  if(v==='dice')humanRoll();else if(v==='tray')onTray();else onPoint(+v);
+});
+const drawer=$('drawer');
+const toggleDrawer=open=>{const o=open===undefined?!drawer.classList.contains('open'):open;drawer.classList.toggle('open',o);drawer.setAttribute('aria-hidden',!o);};
+$('bRules').onclick=()=>toggleDrawer(true);$('dClose').onclick=()=>toggleDrawer(false);
+$('bNew').onclick=newMatch;$('bRoll').onclick=humanRoll;$('bDone').onclick=endTurnHuman;$('bUndo').onclick=undo;$('bHint').onclick=hint;
+$('toastOk').onclick=()=>$('toast').classList.remove('show');
+$('bSettings').onclick=()=>{const s=store.settings,c=store.career;
+  $('sLevel').value=s.level;$('sMatch').value=String(s.matchTo);$('sDraw').checked=s.drawRule;$('sHints').checked=s.hints;$('sNums').checked=s.numbers;
+  $('career').textContent=`All-time: ${c.w} won · ${c.l} lost · ${c.d} drawn · Mars scored ${c.mars} · Mars conceded ${c.marsAg}`;
+  $('mSettings').classList.add('show');};
+['sLevel','sMatch','sDraw','sHints','sNums'].forEach(id=>$(id).addEventListener('change',()=>{const s=store.settings;
+  s.level=$('sLevel').value;s.matchTo=+$('sMatch').value;s.drawRule=$('sDraw').checked;s.hints=$('sHints').checked;s.numbers=$('sNums').checked;
+  save();render();updatePanel();}));
+$('sResetTips').onclick=()=>{store.tips={};save();showToast('Coach tips will show again as you play.');};
+$('sClose').onclick=()=>$('mSettings').classList.remove('show');
+$('mSettings').addEventListener('click',e=>{if(e.target.id==='mSettings')$('mSettings').classList.remove('show');});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,select,textarea,button'))return;
+  const k=e.key;
+  if(k===' '||k==='Enter'){e.preventDefault();if(!$('bRoll').disabled)humanRoll();else if(!$('bDone').disabled)endTurnHuman();}
+  else if(k==='u'||k==='U'||(k==='z'&&(e.ctrlKey||e.metaKey)))undo();
+  else if(k==='h'||k==='H')hint();
+  else if(k==='r'||k==='R')toggleDrawer();
+  else if(k==='Escape'){toggleDrawer(false);if(G.sel!=null){G.sel=null;G.dests=new Map();render();}}
+});
+
+if(!resume())newGame();
+})();
+</script>
+</body>
+</html>
